@@ -216,3 +216,35 @@ Menyimpan data pengumpulan jawaban tugas oleh pengguna.
 
 
 
+\## 7. Collection: comments
+
+
+
+Menyimpan komentar pengguna pada tugas atau proyek.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique comment identifier |
+
+| task\_id | ObjectId | Related task ID |
+
+| project\_id | ObjectId | Related project ID |
+
+| user\_id | ObjectId | User who created the comment |
+
+| content | String | Comment content |
+
+| parent\_comment\_id | ObjectId / Null | Parent comment ID |
+
+| created\_at | Date | Creation date |
+
+| updated\_at | Date | Last update date |
+
+
+
+
+
