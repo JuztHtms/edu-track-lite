@@ -1,5 +1,6 @@
 <?php
 
+require_once dirname(__DIR__, 2) . '/config/cors.php';
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use App\Middleware\AuthMiddleware;

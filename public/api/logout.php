@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname(__DIR__, 2) . '/config/cors.php';
+
 header('Content-Type: application/json; charset=utf-8');
 
 try {
