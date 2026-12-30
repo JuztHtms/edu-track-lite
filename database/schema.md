@@ -180,3 +180,39 @@ Menyimpan informasi tugas individu maupun tugas kelompok.
 
 
 
+\## 6. Collection: submissions
+
+
+
+Menyimpan data pengumpulan jawaban tugas oleh pengguna.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique submission identifier |
+
+| task\_id | ObjectId | Related task ID |
+
+| submitted\_by | ObjectId | User who submitted the task |
+
+| answer\_text | String | Text answer |
+
+| files | Array | Submitted answer files |
+
+| version | Integer | Submission version |
+
+| status | String | Submission status |
+
+| submitted\_at | Date | Submission date |
+
+| deleted\_at | Date / Null | Deletion date |
+
+| created\_at | Date | Creation date |
+
+| updated\_at | Date | Last update date |
+
+
+
