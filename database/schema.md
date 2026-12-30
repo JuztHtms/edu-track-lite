@@ -38,3 +38,37 @@
 
 # 
 
+# \## 2. Collection: courses
+
+# 
+
+# Menyimpan informasi mata kuliah yang digunakan dalam EduTrack Hub.
+
+# 
+
+# | Field | Data Type | Description |
+
+# |---|---|---|
+
+# | \_id | ObjectId | Unique course identifier |
+
+# | owner\_id | ObjectId | ID of the course owner |
+
+# | course\_code | String | Course code |
+
+# | course\_name | String | Course name |
+
+# | lecturer | String | Lecturer name |
+
+# | semester | String | Academic semester |
+
+# | academic\_year | String | Academic year |
+
+# | credits | Integer | Number of credits |
+
+# | created\_at | Date | Creation date |
+
+# | updated\_at | Date | Last update date |
+
+
+
