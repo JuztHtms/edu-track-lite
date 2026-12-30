@@ -246,5 +246,79 @@ Menyimpan komentar pengguna pada tugas atau proyek.
 
 
 
+\## 8. Collection: notifications
+
+
+
+Menyimpan notifikasi untuk pengguna EduTrack Hub.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique notification identifier |
+
+| user\_id | ObjectId | Notification recipient ID |
+
+| type | String | Notification type |
+
+| title | String | Notification title |
+
+| message | String | Notification message |
+
+| related\_task\_id | ObjectId | Related task ID |
+
+| related\_project\_id | ObjectId | Related project ID |
+
+| related\_submission\_id | ObjectId | Related submission ID |
+
+| is\_read | Boolean | Read status |
+
+| created\_at | Date | Creation date |
+
+
+
+\## 9. Collection: approval\_requests
+
+
+
+Menyimpan permintaan persetujuan tugas atau pengumpulan tugas.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique approval request identifier |
+
+| task\_id | ObjectId | Related task ID |
+
+| submission\_id | ObjectId | Related submission ID |
+
+| project\_id | ObjectId | Related project ID |
+
+| requested\_by | ObjectId | User who requested approval |
+
+| reviewed\_by | ObjectId | User who reviewed the request |
+
+| status | String | Approval status |
+
+| request\_note | String | Request note |
+
+| review\_note | String | Review note |
+
+| requested\_at | Date | Request date |
+
+| reviewed\_at | Date | Review date |
+
+
+
+
+
+
+
 
 
