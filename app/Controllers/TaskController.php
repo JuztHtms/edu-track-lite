@@ -2,16 +2,23 @@
 
 namespace App\Controllers;
 
+use App\Exceptions\HttpException;
+use App\Models\Course;
+use App\Models\CourseMember;
 use App\Models\Task;
 use MongoDB\Database;
 
 class TaskController
 {
     private Task $taskModel;
+    private Course $courseModel;
+    private CourseMember $courseMemberModel;
 
     public function __construct(Database $database)
     {
         $this->taskModel = new Task($database);
+        $this->courseModel = new Course($database);
+        $this->courseMemberModel = new CourseMember($database);
     }
 
     public function index(string $userId): array
@@ -113,6 +120,18 @@ class TaskController
             $deadline = null;
         }
 
+        // Enforce active enrollment in an active course before allowing task creation.
+        $course = $this->courseModel->findActiveById($data['course_id']);
+        $isMember = $course !== null
+            && $this->courseMemberModel->isActiveMember($data['course_id'], $data['created_by']);
+
+        if (!$isMember) {
+            throw new HttpException(
+                'Anda harus mengikuti mata kuliah ini terlebih dahulu sebelum membuat tugas.',
+                403
+            );
+        }
+
         // Data yang boleh disimpan
         $validatedData = [
             'task_type' => $taskType,
@@ -120,7 +139,7 @@ class TaskController
             'description' => trim($data['description'] ?? ''),
             'course_id' => $data['course_id'],
             'created_by' => $data['created_by'],
-            'owner_id' => $data['owner_id'] ?? null,
+            'owner_id' => $taskType === 'individual' ? ($data['owner_id'] ?? null) : null,
             'project_id' => $data['project_id'] ?? null,
             'parent_task_id' => $data['parent_task_id'] ?? null,
             'assigned_to' => $data['assigned_to'] ?? null,

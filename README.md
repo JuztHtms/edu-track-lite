@@ -13,9 +13,9 @@ EduTrack Hub is a web-based academic task management application built for unive
 ```text
 edu-track-lite/
 ├── app/
-│   ├── Controllers/       # AuthController, TaskController
+│   ├── Controllers/       # AuthController, CourseController, TaskController
 │   ├── Middleware/        # AuthMiddleware (PHP session guard)
-│   ├── Models/            # User, Task, TaskFile, Submission
+│   ├── Models/            # User, Course, Task, TaskFile, Submission
 │   └── Services/          # UploadService (10 MB validation & storage)
 ├── config/
 │   ├── cors.php           # CORS & OPTIONS preflight handler for SPA requests
@@ -34,7 +34,7 @@ edu-track-lite/
 │   │   ├── hooks/         # useAuth, useTheme, useDocumentTitle
 │   │   ├── layouts/       # AppLayout, AuthLayout
 │   │   ├── pages/         # Login, Register, Dashboard, TaskList, TaskForm, TaskDetail, Profile
-│   │   ├── services/      # api.js, auth.js, tasks.js
+│   │   ├── services/      # api.js, auth.js, courses.js, tasks.js
 │   │   ├── styles/        # app.css (light & dark themes, responsive layout)
 │   │   ├── utils/         # bson.js, validation.js
 │   │   ├── App.jsx
@@ -70,7 +70,7 @@ Edit `.env` to match your MongoDB server:
 
 ```env
 MONGODB_URI=mongodb://127.0.0.1:27017
-MONGODB_DATABASE=EduTrack
+MONGODB_DATABASE=eduTracker
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
@@ -103,27 +103,11 @@ Open `http://localhost:5173` in your browser.
 
 > Note: Do not place `MONGODB_URI`, database passwords, or backend secrets inside `frontend/.env`. Variables prefixed with `VITE_` are bundled into client-side JavaScript.
 
-### 3. Obtaining a Course ObjectId for Task Creation
+### 3. Initializing Indexes & Catalog Courses in MongoDB
 
-The PHP backend validates `course_id` as a required 24-character hexadecimal MongoDB `ObjectId` when creating a task (`POST /api/tasks.php`), and does not expose a `/api/courses.php` CRUD endpoint.
+EduTrack Hub separates managed catalog courses (`course_type: "catalog"`) from student-created custom courses (`course_type: "custom"`) and tracks enrollments in the `course_members` collection. The Create New Task form loads only your enrolled courses from `GET /api/my_courses.php` and validates active course membership in the backend before creating a task.
 
-Insert at least one course document in MongoDB (`EduTrack.courses`) before creating your first task, for example using `mongosh`:
-
-```javascript
-use EduTrack
-db.courses.insertOne({
-  course_code: "IF2041",
-  course_name: "Web Programming",
-  lecturer: "Dr. Budi Santoso",
-  semester: "Odd",
-  academic_year: "2026/2027",
-  credits: 3,
-  created_at: new Date(),
-  updated_at: new Date()
-})
-```
-
-Copy the resulting 24-character hex `_id` into the **Course ID** field when creating your first task. Once at least one task exists in your account, the Create Task form displays quick-select buttons to reuse existing Course IDs automatically.
+Sample catalog courses and indexes are never auto-seeded on server startup. To prepare indexes and insert sample catalog courses safely into your configured `MONGODB_DATABASE`, follow [database/README.md](./database/README.md) (or run `php database/ensure_indexes.php` once).
 
 ## Integrated Backend API Endpoints
 
@@ -134,6 +118,15 @@ Copy the resulting 24-character hex `_id` into the **Course ID** field when crea
 | `POST` | `/api/login.php` | Authenticates user and starts an `HttpOnly` PHP session |
 | `POST` | `/api/logout.php` | Destroys the active PHP session and clears session cookie |
 | `GET` | `/api/me.php` | Returns active session user (`id`, `name`, `role`) |
+| `GET` | `/api/courses.php` | Lists active catalog courses with enrollment status and member counts |
+| `GET` | `/api/my_courses.php` | Lists active catalog and custom courses the signed-in student has joined |
+| `POST` | `/api/enroll_course.php` | Enrolls the signed-in student in an active catalog course |
+| `POST` | `/api/leave_course.php` | Removes the signed-in student from a course (protects custom courses with other active members) |
+| `POST` | `/api/create_course.php` | Creates a custom course with a unique invitation `join_code` and registers creator as `owner` |
+| `POST` | `/api/join_course.php` | Joins an active custom course using its invitation `join_code` as `student` |
+| `GET` | `/api/course_detail.php?id={id}` | Retrieves course details (catalog courses or custom courses where user is an active member) |
+| `DELETE` | `/api/course_detail.php?id={id}` | Soft-deletes a custom course when requested by its `owner` and no other active members remain |
+| `GET` | `/api/course_members.php?course_id={id}` | Lists active members of a course the signed-in student has joined |
 | `GET` | `/api/tasks.php` | Lists user's individual tasks and active group project tasks |
 | `POST` | `/api/tasks.php` | Creates an `individual`, `group_main`, or `group_subtask` task |
 | `PUT` | `/api/tasks.php?id={id}` | Updates task `title`, `description`, `priority`, and `deadline` |
@@ -147,7 +140,7 @@ Copy the resulting 24-character hex `_id` into the **Course ID** field when crea
 
 ## Known Backend Constraints
 
-1. **No Course or Project CRUD Endpoints**: `courses`, `projects`, and `project_members` collections are defined in `database/schema.md` and queried by `Task.php`, but have no PHP endpoints under `public/api/`. The frontend therefore accepts real 24-character MongoDB ObjectIds directly and provides quick-reuse chips from existing tasks without generating fake IDs.
+1. **No Project CRUD Endpoints**: `projects` and `project_members` collections are defined in `database/schema.md` and queried by `Task.php`, but do not yet have PHP endpoints under `public/api/`. Group task creation therefore still requires an existing `project_id` ObjectId. Courses can be listed via `GET /api/courses.php`, while course creation is performed directly in MongoDB.
 2. **Group Task Visibility & Permissions**: `Task::findAllForUser()` and `Task::findByIdForUser()` only return `group_main` and `group_subtask` records if the `project_members` collection contains a document with `{ project_id, user_id, status: "active" }`. Editing or deleting a group task requires `role: "leader"` in `project_members`.
 3. **Individual-Only File Uploads & Submissions**: `upload_task_file.php`, `submit_task.php`, and `submission_history.php` explicitly check `$task->task_type !== 'individual'` and reject group tasks. The Task Detail view reflects this accurately.
 4. **Task Status Transitions**: `TaskController::update()` (`PUT /api/tasks.php`) accepts `title`, `description`, `priority`, and `deadline`, and does not accept `status`. Tasks start as `todo` (Pending) and transition to `done` (Completed) automatically when a submission is uploaded via `POST /api/submit_task.php`.

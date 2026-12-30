@@ -48,3 +48,20 @@ export function SubmissionStatusBadge({ status }) {
   }
   return <span className="status-tag">Superseded</span>;
 }
+
+export function CourseTypeBadge({ courseType }) {
+  if (courseType === 'custom') {
+    return <span className="status-tag status-tag-accent">Custom Course</span>;
+  }
+  return <span className="status-tag">Catalog</span>;
+}
+
+export function CourseRoleBadge({ role }) {
+  if (role === 'owner') {
+    return <span className="status-tag status-tag-done">Role: Owner</span>;
+  }
+  if (role === 'student') {
+    return <span className="status-tag">Role: Student</span>;
+  }
+  return null;
+}

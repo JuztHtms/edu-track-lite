@@ -89,6 +89,9 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="page-actions">
+          <Link to="/courses" className="btn">
+            Courses
+          </Link>
           <Link to="/tasks" className="btn">
             View All Tasks
           </Link>

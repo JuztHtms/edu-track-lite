@@ -42,6 +42,11 @@ export function AppLayout() {
                 </NavLink>
               </li>
               <li>
+                <NavLink to="/courses" className="nav-link">
+                  Courses
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to="/tasks" end className="nav-link">
                   Tasks
                 </NavLink>
@@ -104,7 +109,16 @@ export function AppLayout() {
                 <rect x="13" y="10" width="8" height="11" rx="1" />
                 <rect x="3" y="13" width="8" height="8" rx="1" />
               </svg>
-              <span>Dashboard</span>
+              <span>Home</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/courses" className="mobile-nav-link">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+              <span>Courses</span>
             </NavLink>
           </li>
           <li>
@@ -120,7 +134,7 @@ export function AppLayout() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              <span>New Task</span>
+              <span>New</span>
             </NavLink>
           </li>
           <li>

@@ -89,6 +89,63 @@ export function normalizeSubmission(raw) {
   };
 }
 
+export function normalizeCourse(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || unwrapOid(raw._id) || '');
+  if (!id) return null;
+
+  const rawType = String(raw.course_type || 'catalog').toLowerCase();
+
+  return {
+    id,
+    courseCode: String(raw.course_code || '').trim(),
+    courseName: String(raw.course_name || '').trim(),
+    courseType: rawType === 'custom' ? 'custom' : 'catalog',
+    description: String(raw.description || '').trim(),
+    isActive: raw.is_active !== false,
+    createdBy: unwrapOid(raw.created_by) || (raw.created_by ? String(raw.created_by) : ''),
+    joinCode: raw.join_code ? String(raw.join_code).trim() : '',
+    lecturer: raw.lecturer ? String(raw.lecturer).trim() : '',
+    semester: raw.semester ? String(raw.semester).trim() : '',
+    academicYear: raw.academic_year ? String(raw.academic_year).trim() : '',
+    credits: raw.credits !== undefined && raw.credits !== null ? Number(raw.credits) : null,
+    memberCount: Number.isFinite(Number(raw.member_count)) ? Number(raw.member_count) : 0,
+    isEnrolled: Boolean(raw.is_enrolled),
+    membershipRole: raw.membership_role ? String(raw.membership_role) : '',
+    membershipStatus: raw.membership_status ? String(raw.membership_status) : '',
+    joinedAt: parseMongoDate(raw.joined_at),
+    createdAt: parseMongoDate(raw.created_at),
+    updatedAt: parseMongoDate(raw.updated_at),
+  };
+}
+
+export function normalizeCourseMember(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const userId = String(raw.user_id || unwrapOid(raw.user_id) || '');
+  if (!userId) return null;
+
+  return {
+    id: String(raw.id || unwrapOid(raw._id) || userId),
+    courseId: String(raw.course_id || unwrapOid(raw.course_id) || ''),
+    userId,
+    name: String(raw.name || 'Student'),
+    studentId: raw.student_id ? String(raw.student_id) : '',
+    programStudy: raw.program_study ? String(raw.program_study) : '',
+    role: String(raw.role || 'student'),
+    status: String(raw.status || 'active'),
+    joinedAt: parseMongoDate(raw.joined_at),
+    isCurrentUser: Boolean(raw.is_current_user),
+  };
+}
+
+export function formatCourseLabel(course) {
+  if (!course) return '';
+  if (course.courseCode && course.courseName) {
+    return `${course.courseCode} - ${course.courseName}`;
+  }
+  return course.courseName || course.courseCode || 'Untitled Course';
+}
+
 export function formatDateTime(date) {
   const parsed = parseMongoDate(date);
   if (!parsed) return 'Not set';

@@ -15,6 +15,7 @@ import {
   TaskTypeBadge,
 } from '../components/StatusBadges.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { fetchCatalogCourses, fetchMyCourses } from '../services/courses.js';
 import {
   deleteTask,
   downloadSubmissionFile,
@@ -26,7 +27,7 @@ import {
   submitTaskAssignment,
   uploadTaskAttachment,
 } from '../services/tasks.js';
-import { formatBytes, formatDateTime } from '../utils/bson.js';
+import { formatBytes, formatCourseLabel, formatDateTime } from '../utils/bson.js';
 import {
   ALLOWED_UPLOAD_EXTENSIONS,
   UPLOAD_ACCEPT_ATTR,
@@ -40,6 +41,7 @@ export function TaskDetailPage() {
   const location = useLocation();
 
   const [task, setTask] = useState(null);
+  const [courseLabel, setCourseLabel] = useState('');
   useDocumentTitle(task?.title ? task.title : 'Task Detail');
 
   const [submissions, setSubmissions] = useState([]);
@@ -72,13 +74,21 @@ export function TaskDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const detail = await fetchTaskDetail(id);
+      const [detail, myList, catalogList] = await Promise.all([
+        fetchTaskDetail(id),
+        fetchMyCourses().catch(() => []),
+        fetchCatalogCourses().catch(() => []),
+      ]);
       if (!detail) {
         setError('Task not found or you do not have access to it.');
         setTask(null);
+        setCourseLabel('');
         return;
       }
       setTask(detail);
+      const allCourses = [...myList, ...catalogList];
+      const matchedCourse = allCourses.find((c) => c.id === detail.courseId);
+      setCourseLabel(matchedCourse ? formatCourseLabel(matchedCourse) : '');
 
       if (detail.taskType === 'individual') {
         const history = await fetchSubmissionHistory(detail.id);
@@ -313,8 +323,10 @@ export function TaskDetailPage() {
                   <dd className="kv-detail mono">{task.id}</dd>
                 </div>
                 <div className="kv-row">
-                  <dt className="kv-term">Course ID</dt>
-                  <dd className="kv-detail mono">{task.courseId || 'Not set'}</dd>
+                  <dt className="kv-term">Course</dt>
+                  <dd className="kv-detail">
+                    {courseLabel || 'Course unavailable'}
+                  </dd>
                 </div>
                 <div className="kv-row">
                   <dt className="kv-term">Deadline</dt>

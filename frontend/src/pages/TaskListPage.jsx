@@ -14,8 +14,9 @@ import {
   TaskTypeBadge,
 } from '../components/StatusBadges.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { fetchCatalogCourses, fetchMyCourses } from '../services/courses.js';
 import { deleteTask, fetchTasks } from '../services/tasks.js';
-import { formatDateTime } from '../utils/bson.js';
+import { formatCourseLabel, formatDateTime } from '../utils/bson.js';
 
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
@@ -24,6 +25,7 @@ export function TaskListPage() {
   const location = useLocation();
 
   const [tasks, setTasks] = useState([]);
+  const [courseMap, setCourseMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(() => location.state?.flashMessage || '');
@@ -42,8 +44,17 @@ export function TaskListPage() {
     setLoading(true);
     setError('');
     try {
-      const list = await fetchTasks();
+      const [list, myList, catalogList] = await Promise.all([
+        fetchTasks(),
+        fetchMyCourses().catch(() => []),
+        fetchCatalogCourses().catch(() => []),
+      ]);
       setTasks(list);
+      const nextMap = {};
+      for (const course of [...catalogList, ...myList]) {
+        nextMap[course.id] = formatCourseLabel(course);
+      }
+      setCourseMap(nextMap);
     } catch (err) {
       setError(err?.message || 'Unable to fetch tasks from /api/tasks.php.');
     } finally {
@@ -79,7 +90,8 @@ export function TaskListPage() {
         if (typeFilter !== 'all' && task.taskType !== typeFilter) return false;
 
         if (query) {
-          const hay = `${task.title} ${task.description} ${task.courseId}`.toLowerCase();
+          const courseName = courseMap[task.courseId] || '';
+          const hay = `${task.title} ${task.description} ${courseName}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
@@ -99,7 +111,7 @@ export function TaskListPage() {
         const dlB = b.deadline ? b.deadline.getTime() : Number.MAX_SAFE_INTEGER;
         return dlA - dlB;
       });
-  }, [tasks, searchQuery, statusFilter, priorityFilter, typeFilter, sortBy]);
+  }, [tasks, courseMap, searchQuery, statusFilter, priorityFilter, typeFilter, sortBy]);
 
   async function handleConfirmDelete() {
     if (!taskToDelete) return;
@@ -166,7 +178,7 @@ export function TaskListPage() {
             id="task-search"
             type="search"
             className="input-control"
-            placeholder="Search by title, description, or Course ID..."
+            placeholder="Search by title, description, or course..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -250,7 +262,7 @@ export function TaskListPage() {
       ) : tasks.length === 0 ? (
         <EmptyBlock
           title="No tasks in your account yet"
-          description="Create an individual task (using an existing MongoDB Course ObjectId) to start tracking deadlines and uploading submissions."
+          description="Create an individual or group task to start tracking deadlines and uploading assignment submissions."
           actionLabel="Create First Task"
           actionTo="/tasks/new"
         />
@@ -302,8 +314,8 @@ export function TaskListPage() {
 
                     <div className="record-meta-row">
                       <div className="field-hint">
-                        <span>Course ID: </span>
-                        <span className="mono">{task.courseId || 'N/A'}</span>
+                        <span>Course: </span>
+                        <span>{courseMap[task.courseId] || 'Course unavailable'}</span>
                         <span> | Deadline: {formatDateTime(task.deadline)}</span>
                       </div>
 
