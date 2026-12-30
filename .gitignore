@@ -1,0 +1,16 @@
+# Environment dan dependencies
+.env
+/vendor/
+/node_modules/
+
+# File upload pengguna
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+
+# File sementara dan pengujian
+cookies.txt
+*.log
+/test_*.php
+/materi_terunduh.pdf
+/*_terunduh.pdf
+/jawaban-uji.pdf

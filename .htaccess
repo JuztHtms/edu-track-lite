@@ -1,0 +1,10 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|config|routes|storage|vendor)(/|$) - [F,L,NC]
+</IfModule>
+
+<FilesMatch "^(\.env|\.env\.example|composer\.(json|lock)|test_.*\.php)$">
+    Require all denied
+</FilesMatch>
