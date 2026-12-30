@@ -72,3 +72,39 @@
 
 
 
+\## 3. Collection: projects
+
+
+
+Menyimpan informasi proyek yang dibuat dalam EduTrack Hub.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique project identifier |
+
+| course\_id | ObjectId | Related course ID |
+
+| name | String | Project name |
+
+| description | String | Project description |
+
+| leader\_id | ObjectId | Project leader ID |
+
+| created\_by | ObjectId | User who created the project |
+
+| deadline | Date | Project deadline |
+
+| status | String | Project status |
+
+| created\_at | Date | Creation date |
+
+| updated\_at | Date | Last update date |
+
+
+
+
+
