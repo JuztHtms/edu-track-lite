@@ -7,13 +7,14 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use App\Controllers\TaskController;
+use App\Exceptions\HttpException;
 use App\Middleware\AuthMiddleware;
 
 try {
+    $currentUser = AuthMiddleware::requireLogin();
     $database = require dirname(__DIR__, 2) . '/config/database.php';
     $controller = new TaskController($database);
 
-    $currentUser = AuthMiddleware::requireLogin();
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     // GET: Mengambil semua tugas
@@ -62,11 +63,13 @@ try {
 
         $data['created_by'] = $currentUser['user_id'];
 
-if (($data['task_type'] ?? '') === 'individual') {
-    $data['owner_id'] = $currentUser['user_id'];
-}
+        if (($data['task_type'] ?? '') === 'individual') {
+            $data['owner_id'] = $currentUser['user_id'];
+        } else {
+            $data['owner_id'] = null;
+        }
 
-$taskId = $controller->store($data);
+        $taskId = $controller->store($data);
 
         http_response_code(201);
 
@@ -165,6 +168,14 @@ if ($method === 'DELETE') {
         'success' => false,
         'message' => 'Method tidak diizinkan.'
     ]);
+
+} catch (HttpException $e) {
+    http_response_code($e->getStatusCode());
+
+    echo json_encode([
+        'success' => false,
+        'message' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
 
 } catch (InvalidArgumentException $e) {
     http_response_code(422);

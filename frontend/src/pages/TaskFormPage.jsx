@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ErrorBlock, LoadingBlock, NoticeBanner } from '../components/StateBlocks.jsx';
 import { TaskStatusBadge, TaskTypeBadge } from '../components/StatusBadges.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { fetchCatalogCourses, fetchMyCourses } from '../services/courses.js';
 import {
   createTask,
   fetchTaskDetail,
   fetchTasks,
   updateTask,
 } from '../services/tasks.js';
-import { toJakartaDateTimeLocalValue } from '../utils/bson.js';
+import { formatCourseLabel, toJakartaDateTimeLocalValue } from '../utils/bson.js';
 import { isValidObjectId } from '../utils/validation.js';
 
 export function TaskFormPage({ mode = 'create' }) {
@@ -18,6 +19,8 @@ export function TaskFormPage({ mode = 'create' }) {
   useDocumentTitle(isEdit ? 'Edit Task' : 'Create Task');
 
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const preselectedCourseId = searchParams.get('course_id') || '';
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -26,13 +29,17 @@ export function TaskFormPage({ mode = 'create' }) {
   const [existingTask, setExistingTask] = useState(null);
   const [knownTasks, setKnownTasks] = useState([]);
 
+  const [courses, setCourses] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [coursesError, setCoursesError] = useState('');
+
   const [form, setForm] = useState({
     task_type: 'individual',
     title: '',
     description: '',
     priority: 'medium',
     deadline: '',
-    course_id: '',
+    course_id: isValidObjectId(preselectedCourseId) ? preselectedCourseId : '',
     project_id: '',
     parent_task_id: '',
     assigned_to: '',
@@ -41,10 +48,51 @@ export function TaskFormPage({ mode = 'create' }) {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const loadCourses = useCallback(async () => {
+    setLoadingCourses(true);
+    setCoursesError('');
+    try {
+      if (isEdit) {
+        const [mine, catalog] = await Promise.all([
+          fetchMyCourses().catch(() => []),
+          fetchCatalogCourses().catch(() => []),
+        ]);
+        const merged = new Map();
+        for (const item of [...catalog, ...mine]) {
+          merged.set(item.id, item);
+        }
+        setCourses(Array.from(merged.values()));
+      } else {
+        const list = await fetchMyCourses();
+        setCourses(list);
+        setForm((prev) => {
+          if (prev.course_id && !list.some((item) => item.id === prev.course_id)) {
+            return { ...prev, course_id: '' };
+          }
+          if (
+            !prev.course_id &&
+            isValidObjectId(preselectedCourseId) &&
+            list.some((item) => item.id === preselectedCourseId)
+          ) {
+            return { ...prev, course_id: preselectedCourseId };
+          }
+          return prev;
+        });
+      }
+    } catch (err) {
+      setCourses([]);
+      setCoursesError(
+        err?.message || 'Unable to load your enrolled courses. Check your connection and try again.'
+      );
+    } finally {
+      setLoadingCourses(false);
+    }
+  }, [isEdit, preselectedCourseId]);
+
   const loadEditTarget = useCallback(async () => {
     if (!isEdit) return;
     if (!isValidObjectId(id || '')) {
-      setLoadError('Task ID in the URL is not a valid 24-character MongoDB ObjectId.');
+      setLoadError('Task ID in the URL is not valid.');
       setLoadingInitial(false);
       return;
     }
@@ -78,6 +126,7 @@ export function TaskFormPage({ mode = 'create' }) {
   }, [id, isEdit]);
 
   useEffect(() => {
+    loadCourses();
     if (isEdit) {
       loadEditTarget();
     } else {
@@ -85,15 +134,13 @@ export function TaskFormPage({ mode = 'create' }) {
         .then((list) => setKnownTasks(list))
         .catch(() => setKnownTasks([]));
     }
-  }, [isEdit, loadEditTarget]);
+  }, [isEdit, loadCourses, loadEditTarget]);
 
-  const knownCourseIds = useMemo(() => {
-    const set = new Set();
-    for (const item of knownTasks) {
-      if (isValidObjectId(item.courseId)) set.add(item.courseId);
-    }
-    return Array.from(set);
-  }, [knownTasks]);
+  const existingCourseLabel = useMemo(() => {
+    if (!existingTask?.courseId) return '';
+    const matched = courses.find((c) => c.id === existingTask.courseId);
+    return matched ? formatCourseLabel(matched) : '';
+  }, [courses, existingTask?.courseId]);
 
   const knownProjectIds = useMemo(() => {
     const set = new Set();
@@ -130,8 +177,8 @@ export function TaskFormPage({ mode = 'create' }) {
       if (!['individual', 'group_main', 'group_subtask'].includes(form.task_type)) {
         return 'Select a valid task category.';
       }
-      if (!isValidObjectId(form.course_id)) {
-        return 'Course ID is required and must be a valid 24-character hexadecimal MongoDB ObjectId.';
+      if (!form.course_id || !isValidObjectId(form.course_id)) {
+        return 'Please select a course before creating this task.';
       }
       if (
         (form.task_type === 'group_main' || form.task_type === 'group_subtask') &&
@@ -241,6 +288,8 @@ export function TaskFormPage({ mode = 'create' }) {
 
   const isGroupType =
     form.task_type === 'group_main' || form.task_type === 'group_subtask';
+  const createBlockedByCourses =
+    !isEdit && (loadingCourses || Boolean(coursesError) || courses.length === 0);
 
   return (
     <div>
@@ -260,16 +309,19 @@ export function TaskFormPage({ mode = 'create' }) {
         </div>
       </div>
 
-      <section className="sheet sheet-padded" aria-label={isEdit ? 'Edit task form' : 'Create task form'}>
+      <section
+        className="sheet sheet-padded"
+        aria-label={isEdit ? 'Edit task form' : 'Create task form'}
+      >
         <div className="form-stack">
           {isEdit && existingTask ? (
             <div className="banner">
               <div className="badge-cluster">
                 <TaskTypeBadge taskType={existingTask.taskType} />
                 <TaskStatusBadge status={existingTask.status} />
-                <span className="field-hint">
-                  Course ID: <span className="mono">{existingTask.courseId}</span>
-                </span>
+                {existingCourseLabel ? (
+                  <span className="field-hint">Course: {existingCourseLabel}</span>
+                ) : null}
               </div>
               <span className="field-hint">
                 Task status updates to Completed automatically when an assignment file is submitted.
@@ -297,6 +349,94 @@ export function TaskFormPage({ mode = 'create' }) {
                 disabled={submitting}
               />
             </div>
+
+            {!isEdit ? (
+              <div className="field-group">
+                <div className="field-label-row">
+                  <label htmlFor="task-course-id" className="field-label">
+                    Course<span className="field-required" aria-hidden="true">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-quiet"
+                    onClick={loadCourses}
+                    disabled={loadingCourses || submitting}
+                  >
+                    {loadingCourses ? 'Refreshing...' : 'Refresh Courses'}
+                  </button>
+                </div>
+
+                {loadingCourses ? (
+                  <div className="banner" role="status" aria-busy="true">
+                    <span>Loading your enrolled courses...</span>
+                  </div>
+                ) : coursesError ? (
+                  <div className="banner banner-error" role="alert">
+                    <span>{coursesError}</span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={loadCourses}
+                      disabled={submitting}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : courses.length === 0 ? (
+                  <div className="banner banner-warn" role="status">
+                    <div className="banner-stack">
+                      <span>
+                        You are not enrolled in any courses yet. Browse the catalog, create a custom course, or join with an invitation code before creating a task.
+                      </span>
+                      <div className="inline-actions">
+                        <Link to="/courses?tab=browse" className="btn btn-sm btn-primary">
+                          Browse Courses
+                        </Link>
+                        <Link to="/courses?tab=create" className="btn btn-sm">
+                          Create Custom Course
+                        </Link>
+                        <Link to="/courses?tab=join" className="btn btn-sm">
+                          Join with Code
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-quiet"
+                          onClick={loadCourses}
+                          disabled={submitting}
+                        >
+                          Refresh Courses
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <span id="course-select-hint" className="field-hint">
+                      Only courses you have joined appear here. Need another course?{' '}
+                      <Link to="/courses?tab=browse">Browse Courses</Link> or{' '}
+                      <Link to="/courses?tab=create">Create Custom Course</Link>.
+                    </span>
+                    <select
+                      id="task-course-id"
+                      name="course_id"
+                      className="select-control"
+                      aria-describedby="course-select-hint"
+                      value={form.course_id}
+                      onChange={handleChange}
+                      required
+                      disabled={submitting}
+                    >
+                      <option value="">Select an enrolled course...</option>
+                      {courses.map((course) => (
+                        <option key={course.id} value={course.id}>
+                          {formatCourseLabel(course)}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </div>
+            ) : null}
 
             <div className="form-grid-two">
               {!isEdit ? (
@@ -364,44 +504,6 @@ export function TaskFormPage({ mode = 'create' }) {
                 />
               </div>
             </div>
-
-            {!isEdit ? (
-              <div className="field-group">
-                <label htmlFor="task-course-id" className="field-label">
-                  Course ID (MongoDB ObjectId)<span className="field-required" aria-hidden="true">*</span>
-                </label>
-                <span id="course-id-hint" className="field-hint">
-                  The PHP backend requires a 24-character hexadecimal Course ObjectId (there is no /api/courses.php listing endpoint). Enter a real course _id from your MongoDB database.
-                </span>
-                <input
-                  id="task-course-id"
-                  name="course_id"
-                  type="text"
-                  className="input-control mono"
-                  aria-describedby="course-id-hint"
-                  maxLength={24}
-                  placeholder="24-character hex ObjectId from courses collection"
-                  value={form.course_id}
-                  onChange={handleChange}
-                  required
-                  disabled={submitting}
-                />
-                {knownCourseIds.length > 0 ? (
-                  <div className="chip-row" aria-label="Course IDs used in your existing tasks">
-                    {knownCourseIds.map((cid) => (
-                      <button
-                        key={cid}
-                        type="button"
-                        className="chip-btn"
-                        onClick={() => setForm((prev) => ({ ...prev, course_id: cid }))}
-                      >
-                        Use existing course: {cid}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
 
             {!isEdit && isGroupType ? (
               <div className="form-stack">
@@ -529,7 +631,11 @@ export function TaskFormPage({ mode = 'create' }) {
             </div>
 
             <div className="page-actions">
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting || createBlockedByCourses}
+              >
                 {submitting
                   ? isEdit
                     ? 'Saving changes...'

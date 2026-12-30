@@ -15,7 +15,8 @@ export function ProtectedRoute({ children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    const returnTo = `${location.pathname}${location.search || ''}`;
+    return <Navigate to="/login" replace state={{ from: returnTo }} />;
   }
 
   return children;
