@@ -134,3 +134,49 @@ Menyimpan data keanggotaan pengguna dalam proyek.
 
 
 
+\## 5. Collection: tasks
+
+
+
+Menyimpan informasi tugas individu maupun tugas kelompok.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique task identifier |
+
+| task\_type | String | Type of task |
+
+| title | String | Task title |
+
+| description | String | Task description |
+
+| owner\_id | ObjectId / Null | Task owner ID |
+
+| course\_id | ObjectId | Related course ID |
+
+| project\_id | ObjectId / Null | Related project ID |
+
+| parent\_task\_id | ObjectId / Null | Parent task ID |
+
+| created\_by | ObjectId | User who created the task |
+
+| assigned\_to | ObjectId / Null | Assigned user ID |
+
+| status | String | Task status |
+
+| priority | String | Task priority |
+
+| deadline | Date | Task deadline |
+
+| attachments | Array | Task attachments |
+
+| created\_at | Date | Creation date |
+
+| updated\_at | Date | Last update date |
+
+
+
