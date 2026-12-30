@@ -108,3 +108,29 @@ Menyimpan informasi proyek yang dibuat dalam EduTrack Hub.
 
 
 
+\## 4. Collection: project\_members
+
+
+
+Menyimpan data keanggotaan pengguna dalam proyek.
+
+
+
+| Field | Data Type | Description |
+
+|---|---|---|
+
+| \_id | ObjectId | Unique membership identifier |
+
+| project\_id | ObjectId | Related project ID |
+
+| user\_id | ObjectId | Related user ID |
+
+| role | String | Member role in the project |
+
+| joined\_at | Date | Date the user joined |
+
+| status | String | Membership status |
+
+
+
