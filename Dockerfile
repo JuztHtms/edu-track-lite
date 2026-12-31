@@ -2,7 +2,7 @@
 FROM php:8.2-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends $PHPIZE_DEPS libssl-dev \
+    && apt-get install -y --no-install-recommends $PHPIZE_DEPS libssl-dev unzip \
     && pecl install mongodb \
     && docker-php-ext-enable mongodb \
     && a2enmod rewrite headers \
@@ -24,7 +24,7 @@ COPY database/ ./database/
 COPY public/ ./public/
 COPY storage/ ./storage/
 
-RUN printf '%s\\n' \
+RUN printf '%s\n' \
       '<Directory /var/www/html/public>' \
       '    Options -Indexes +FollowSymLinks' \
       '    AllowOverride All' \
@@ -33,6 +33,8 @@ RUN printf '%s\\n' \
       'DirectoryIndex index.php' \
       > /etc/apache2/conf-available/edutrack.conf \
     && a2enconf edutrack \
+    && printf '%s\n' 'upload_max_filesize=10M' 'post_max_size=16M' 'display_errors=Off' 'log_errors=On' > "$PHP_INI_DIR/conf.d/edutrack.ini" \
+    && apache2ctl configtest \
     && mkdir -p /var/www/html/storage/uploads \
     && chown -R www-data:www-data /var/www/html/storage \
     && chmod -R 775 /var/www/html/storage
