@@ -1,8 +1,22 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/tasks/new",
+      "destination": "/task-form.html"
+    },
+    {
+      "source": "/courses/browse",
+      "destination": "/courses.html"
+    },
+    {
+      "source": "/courses/create",
+      "destination": "/courses.html"
+    },
+    {
+      "source": "/courses/join",
+      "destination": "/courses.html"
     }
   ]
 }

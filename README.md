@@ -1,185 +1,162 @@
 # EduTrack Hub
 
-EduTrack Hub is a web-based academic task management application built for university coursework. Students can register with their academic profile, manage individual and group tasks, track upcoming deadlines, attach task reference files, submit versioned assignment files, and review submission history.
+EduTrack Hub adalah aplikasi web manajemen tugas dan mata kuliah akademik mahasiswa. Mahasiswa dapat mendaftar dengan identitas akademik, mengambil mata kuliah katalog, membuat mata kuliah kustom dengan kode undangan, mengelola tugas individu maupun kelompok, mengunggah lampiran soal, mengumpulkan jawaban berversi, serta mencari referensi publikasi ilmiah melalui OpenAlex.
 
-## Tech Stack
+## Stack Teknologi
 
-- **Frontend**: React 18, Vite 5, JavaScript (ES Modules), React Router v6, Plain CSS, Native Fetch API
+- **Frontend**: Semantic HTML5, CSS3, Bootstrap 5, Vanilla JavaScript (ES6 Modules), Native Fetch API (tanpa framework & tanpa build step)
 - **Backend**: PHP 8.1+ (Native PHP), PHP Sessions, Composer (`mongodb/mongodb`, `vlucas/phpdotenv`)
-- **Database**: MongoDB (`ext-mongodb` PHP extension)
+- **Database**: MongoDB / MongoDB Atlas (`ext-mongodb`)
+- **API Eksternal (Server-side)**: OpenAlex Works API (`/api/openalex_search.php`)
 
-## Project Structure
+## Struktur Proyek
 
 ```text
 edu-track-lite/
 ├── app/
 │   ├── Controllers/       # AuthController, CourseController, TaskController
-│   ├── Middleware/        # AuthMiddleware (PHP session guard)
-│   ├── Models/            # User, Course, Task, TaskFile, Submission
-│   └── Services/          # UploadService (10 MB validation & storage)
+│   ├── Exceptions/        # HttpException
+│   ├── Middleware/        # AuthMiddleware (penjaga sesi PHP)
+│   ├── Models/            # User, Course, CourseMember, Task, TaskFile, Submission
+│   └── Services/          # UploadService, OpenAlexService
 ├── config/
-│   ├── cors.php           # CORS & OPTIONS preflight handler for SPA requests
-│   └── database.php       # MongoDB client connection via .env
+│   ├── cors.php           # Penanganan CORS & preflight OPTIONS
+│   ├── database.php       # Koneksi MongoDB melalui .env
+│   └── session.php        # Konfigurasi cookie sesi PHP (Secure, HttpOnly, SameSite)
 ├── database/
-│   ├── README.md          # Database overview
-│   └── schema.md          # MongoDB collection schemas
+│   ├── ensure_indexes.php # Script CLI non-destructive untuk membuat index
+│   ├── README.md          # Panduan verifikasi DB, index, dan seed katalog
+│   └── schema.md          # Dokumentasi schema seluruh collection MongoDB
 ├── public/
-│   ├── index.php          # PHP entry status page
-│   └── api/               # PHP REST endpoints (JSON & multipart FormData)
+│   ├── index.php          # Halaman status backend PHP
+│   └── api/               # Endpoint REST PHP (JSON & multipart FormData)
 ├── storage/
-│   └── uploads/           # Uploaded task attachments and submission files
-├── frontend/              # React + Vite SPA (Vercel-ready)
-│   ├── src/
-│   │   ├── components/    # ProtectedRoute, StatusBadges, ConfirmDialog, StateBlocks
-│   │   ├── hooks/         # useAuth, useTheme, useDocumentTitle
-│   │   ├── layouts/       # AppLayout, AuthLayout
-│   │   ├── pages/         # Login, Register, Dashboard, TaskList, TaskForm, TaskDetail, Profile
-│   │   ├── services/      # api.js, auth.js, courses.js, tasks.js
-│   │   ├── styles/        # app.css (light & dark themes, responsive layout)
-│   │   ├── utils/         # bson.js, validation.js
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   ├── vercel.json
-│   └── vite.config.js
+│   └── uploads/           # Penyimpanan berkas lampiran & pengumpulan tugas
+├── frontend/              # Frontend statis Vanilla HTML + Bootstrap 5 + JS (siap Vercel)
+│   ├── index.html         # Entry redirect berbasis sesi
+│   ├── login.html         # Halaman masuk
+│   ├── register.html      # Halaman registrasi mahasiswa
+│   ├── dashboard.html     # Beranda & ringkasan tugas
+│   ├── courses.html       # Mata kuliah (Saya, Katalog, Kustom, Gabung Kode)
+│   ├── course-detail.html # Detail & anggota mata kuliah
+│   ├── tasks.html         # Daftar & filter tugas
+│   ├── task-form.html     # Buat & ubah tugas
+│   ├── task-detail.html   # Detail tugas, lampiran & pengumpulan berversi
+│   ├── references.html    # Pencarian publikasi akademik (OpenAlex)
+│   ├── profile.html       # Profil akun & status koneksi backend
+│   ├── 404.html           # Halaman tidak ditemukan
+│   ├── vercel.json        # Konfigurasi static hosting Vercel
+│   ├── css/app.css        # Gaya kustom di atas Bootstrap 5 (tema terang & gelap)
+│   └── js/
+│       ├── config.js      # Konfigurasi API_BASE_URL tanpa secrets
+│       ├── core/          # api.js, auth.js, bson.js, theme.js, validation.js
+│       ├── services/      # courses.js, tasks.js, references.js
+│       ├── ui/            # dom.js, components.js, layout.js
+│       └── pages/         # Modul logika spesifik setiap halaman
 ├── .env.example
 └── composer.json
 ```
 
-## Local Development Setup
+## Menjalankan Secara Lokal
 
-### Prerequisites
+### Prasyarat
 
-1. **PHP 8.1+** with extensions: `mongodb` (`ext-mongodb`), `fileinfo`, `mbstring`, `json`, `session`
+1. **PHP 8.1+** dengan ekstensi: `mongodb`, `curl`, `fileinfo`, `mbstring`, `json`, `session`
 2. **Composer** 2.x
-3. **MongoDB** running locally (`mongodb://127.0.0.1:27017`) or a **MongoDB Atlas** cluster URI
-4. **Node.js 18+** and **npm**
+3. **MongoDB** lokal atau **MongoDB Atlas**
+4. Static HTTP server apa pun untuk frontend (contoh: `php -S`, `python3 -m http.server`, atau `npx serve`)
 
-### 1. Start MongoDB and Configure Backend
+### 1. Konfigurasi dan Jalankan Backend PHP
 
-From the `edu-track-lite` directory:
+Dari direktori `edu-track-lite`:
 
 ```bash
 composer install
 cp .env.example .env
 ```
 
-Edit `.env` to match your MongoDB server:
+Sesuaikan `.env`:
 
 ```env
 MONGODB_URI=mongodb://127.0.0.1:27017
 MONGODB_DATABASE=eduTracker
-FRONTEND_ORIGIN=http://localhost:5173
+FRONTEND_ORIGIN=http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080
+SESSION_COOKIE_SAMESITE=Lax
+SESSION_COOKIE_SECURE=false
+OPENALEX_API_KEY=
+OPENALEX_MAILTO=
 ```
 
-Start the PHP built-in development server with `public` as the document root:
+Pastikan index MongoDB tersedia (aman, non-destructive, cukup sekali):
+
+```bash
+php database/ensure_indexes.php
+```
+
+Jalankan server PHP:
 
 ```bash
 php -S localhost:8000 -t public
 ```
 
-Verify the backend connection at `http://localhost:8000/api/health.php`.
+### 2. Jalankan Frontend Statis (Vanilla HTML + JS)
 
-### 2. Configure and Run the React Frontend
-
-Open a second terminal in `frontend/`:
+Buka terminal kedua di `edu-track-lite/frontend`:
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env
-npm run dev
+python3 -m http.server 8080
 ```
 
-`frontend/.env` configures the PHP API base URL:
+Atau menggunakan PHP built-in server:
 
-```env
-VITE_API_BASE_URL=http://localhost:8000/api
+```bash
+php -S localhost:8080 -t frontend
 ```
 
-Open `http://localhost:5173` in your browser.
+Buka `http://localhost:8080/login.html` di browser. `frontend/js/config.js` secara otomatis mengarah ke `http://localhost:8000/api` saat dijalankan di `localhost`.
 
-> Note: Do not place `MONGODB_URI`, database passwords, or backend secrets inside `frontend/.env`. Variables prefixed with `VITE_` are bundled into client-side JavaScript.
+## Endpoint Backend API
 
-### 3. Initializing Indexes & Catalog Courses in MongoDB
-
-EduTrack Hub separates managed catalog courses (`course_type: "catalog"`) from student-created custom courses (`course_type: "custom"`) and tracks enrollments in the `course_members` collection. The Create New Task form loads only your enrolled courses from `GET /api/my_courses.php` and validates active course membership in the backend before creating a task.
-
-Sample catalog courses and indexes are never auto-seeded on server startup. To prepare indexes and insert sample catalog courses safely into your configured `MONGODB_DATABASE`, follow [database/README.md](./database/README.md) (or run `php database/ensure_indexes.php` once).
-
-## Integrated Backend API Endpoints
-
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Fungsi |
 |---|---|---|
-| `GET` | `/api/health.php` | Verifies API and MongoDB connectivity |
-| `POST` | `/api/register.php` | Creates a student user (`name`, `email`, `password`, `student_id`, `program_study`) |
-| `POST` | `/api/login.php` | Authenticates user and starts an `HttpOnly` PHP session |
-| `POST` | `/api/logout.php` | Destroys the active PHP session and clears session cookie |
-| `GET` | `/api/me.php` | Returns active session user (`id`, `name`, `role`) |
-| `GET` | `/api/courses.php` | Lists active catalog courses with enrollment status and member counts |
-| `GET` | `/api/my_courses.php` | Lists active catalog and custom courses the signed-in student has joined |
-| `POST` | `/api/enroll_course.php` | Enrolls the signed-in student in an active catalog course |
-| `POST` | `/api/leave_course.php` | Removes the signed-in student from a course (protects custom courses with other active members) |
-| `POST` | `/api/create_course.php` | Creates a custom course with a unique invitation `join_code` and registers creator as `owner` |
-| `POST` | `/api/join_course.php` | Joins an active custom course using its invitation `join_code` as `student` |
-| `GET` | `/api/course_detail.php?id={id}` | Retrieves course details (catalog courses or custom courses where user is an active member) |
-| `DELETE` | `/api/course_detail.php?id={id}` | Soft-deletes a custom course when requested by its `owner` and no other active members remain |
-| `GET` | `/api/course_members.php?course_id={id}` | Lists active members of a course the signed-in student has joined |
-| `GET` | `/api/tasks.php` | Lists user's individual tasks and active group project tasks |
-| `POST` | `/api/tasks.php` | Creates an `individual`, `group_main`, or `group_subtask` task |
-| `PUT` | `/api/tasks.php?id={id}` | Updates task `title`, `description`, `priority`, and `deadline` |
-| `DELETE` | `/api/tasks.php?id={id}` | Soft-deletes a task (`is_deleted: true`) |
-| `GET` | `/api/task_detail.php?id={id}` | Retrieves full task document including `attachments` |
-| `POST` | `/api/upload_task_file.php` | Uploads a task reference attachment (`FormData`: `task_id`, `file`) |
-| `GET` | `/api/download_task_file.php` | Downloads a task reference attachment (`task_id`, `file_id`) |
-| `POST` | `/api/submit_task.php` | Submits an assignment version (`FormData`: `task_id`, `answer_text`, `file`) and marks task `done` |
-| `GET` | `/api/submission_history.php?task_id={id}` | Lists versioned submissions (`active` and `superseded`) |
-| `GET` | `/api/download_submission_file.php` | Downloads a submitted file (`submission_id`, `file_id`) |
+| `GET` | `/api/health.php` | Verifikasi koneksi API dan MongoDB |
+| `POST` | `/api/register.php` | Registrasi akun mahasiswa baru |
+| `POST` | `/api/login.php` | Autentikasi pengguna dan memulai sesi PHP `HttpOnly` |
+| `POST` | `/api/logout.php` | Menghapus sesi PHP dan cookie sesi |
+| `GET` | `/api/me.php` | Mengembalikan sesi pengguna aktif (`id`, `name`, `role`) |
+| `GET` | `/api/courses.php` | Daftar katalog mata kuliah aktif + jumlah anggota & status daftar |
+| `GET` | `/api/my_courses.php` | Daftar mata kuliah (katalog & kustom) yang diikuti pengguna |
+| `POST` | `/api/enroll_course.php` | Mengambil mata kuliah katalog |
+| `POST` | `/api/leave_course.php` | Keluar dari mata kuliah |
+| `POST` | `/api/create_course.php` | Membuat mata kuliah kustom dengan `join_code` unik |
+| `POST` | `/api/join_course.php` | Bergabung ke mata kuliah kustom menggunakan `join_code` |
+| `GET` | `/api/course_detail.php?id={id}` | Detail mata kuliah |
+| `DELETE` | `/api/course_detail.php?id={id}` | Menghapus (soft-delete) mata kuliah kustom jika pemilik tunggal |
+| `GET` | `/api/course_members.php?course_id={id}` | Daftar anggota aktif mata kuliah |
+| `GET` | `/api/tasks.php` | Daftar tugas individu dan proyek kelompok aktif |
+| `POST` | `/api/tasks.php` | Membuat tugas baru (wajib anggota aktif `course_id`) |
+| `PUT` | `/api/tasks.php?id={id}` | Memperbarui `title`, `description`, `priority`, `deadline` |
+| `DELETE` | `/api/tasks.php?id={id}` | Menghapus tugas secara soft delete |
+| `GET` | `/api/task_detail.php?id={id}` | Detail lengkap tugas termasuk lampiran |
+| `POST` | `/api/upload_task_file.php` | Mengunggah berkas referensi tugas (maks 10 MB) |
+| `GET` | `/api/download_task_file.php` | Mengunduh berkas referensi tugas |
+| `POST` | `/api/submit_task.php` | Mengumpulkan jawaban berversi dan menandai tugas selesai |
+| `GET` | `/api/submission_history.php?task_id={id}` | Riwayat versi pengumpulan tugas |
+| `GET` | `/api/download_submission_file.php` | Mengunduh berkas hasil pengumpulan |
+| `GET` | `/api/openalex_search.php?q={query}` | Mencari publikasi akademik OpenAlex melalui backend PHP |
 
-## Known Backend Constraints
+## Deployment Frontend (Vercel Static) & Backend PHP
 
-1. **No Project CRUD Endpoints**: `projects` and `project_members` collections are defined in `database/schema.md` and queried by `Task.php`, but do not yet have PHP endpoints under `public/api/`. Group task creation therefore still requires an existing `project_id` ObjectId. Courses can be listed via `GET /api/courses.php`, while course creation is performed directly in MongoDB.
-2. **Group Task Visibility & Permissions**: `Task::findAllForUser()` and `Task::findByIdForUser()` only return `group_main` and `group_subtask` records if the `project_members` collection contains a document with `{ project_id, user_id, status: "active" }`. Editing or deleting a group task requires `role: "leader"` in `project_members`.
-3. **Individual-Only File Uploads & Submissions**: `upload_task_file.php`, `submit_task.php`, and `submission_history.php` explicitly check `$task->task_type !== 'individual'` and reject group tasks. The Task Detail view reflects this accurately.
-4. **Task Status Transitions**: `TaskController::update()` (`PUT /api/tasks.php`) accepts `title`, `description`, `priority`, and `deadline`, and does not accept `status`. Tasks start as `todo` (Pending) and transition to `done` (Completed) automatically when a submission is uploaded via `POST /api/submit_task.php`.
-5. **Session Profile Fields on Reload**: `GET /api/me.php` returns `id`, `name`, and `role` from `$_SESSION`, whereas `POST /api/login.php` also returns `email`, `student_id`, and `program_study`.
-
-## Deploying the Frontend to Vercel
-
-1. Push the repository to GitHub.
-2. In Vercel, click **Add New Project** and import the repository.
-3. Set **Root Directory** to `frontend`.
-4. Confirm build settings:
-   - **Framework Preset**: `Vite`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-5. Configure Environment Variables in Vercel:
-   - **Recommended (Same-Origin Proxy via Vercel Rewrites)**:
-     Set `VITE_API_BASE_URL=/api` and update `frontend/vercel.json` so `/api/:path*` proxies to your deployed HTTPS PHP server BEFORE the SPA catch-all rewrite:
+1. **Backend PHP** di-deploy terpisah pada VPS Linux atau container PaaS (Railway, Render Docker, Fly.io) dengan domain HTTPS permanen (jangan mengandalkan URL Cloudflare Quick Tunnel yang bersifat sementara).
+2. **Frontend Static di Vercel**:
+   - Atur **Root Directory** ke `frontend`.
+   - **Framework Preset**: `Other` (tanpa build command, tanpa output directory khusus).
+   - **Direkomendasikan (Same-Origin Proxy):** tambahkan rule rewrite `/api/:path*` di bagian paling atas `frontend/vercel.json` mengarah ke domain HTTPS backend PHP permanen Anda:
      ```json
      {
-       "rewrites": [
-         {
-           "source": "/api/:path*",
-           "destination": "https://your-php-backend.example.com/api/:path*"
-         },
-         {
-           "source": "/(.*)",
-           "destination": "/index.html"
-         }
-       ]
+       "source": "/api/:path*",
+       "destination": "https://api.domain-permanen-anda.com/api/:path*"
      }
      ```
-     Proxying `/api/*` through the same Vercel domain keeps requests first-party, allowing PHP's existing `SameSite=Lax` session cookie (`PHPSESSID`) to work across all browsers without third-party cookie blocking.
-   - **Direct Cross-Origin Alternative**:
-     Set `VITE_API_BASE_URL=https://your-php-backend.example.com/api`, set `FRONTEND_ORIGIN=https://your-vercel-app.vercel.app` on the PHP backend, and ensure the PHP backend serves over HTTPS with `SameSite=None; Secure` session cookies (note that Safari and modern mobile browsers block third-party cross-domain cookies by default, so the Vercel `/api/:path*` rewrite approach above is strongly preferred).
-
-## Backend & Database Deployment Requirements
-
-The PHP backend and MongoDB database cannot run on Vercel static/frontend hosting or on a local XAMPP installation:
-
-1. **Database**: Provision a cloud **MongoDB Atlas** cluster (M0 Free Tier works) and set `MONGODB_URI` and `MONGODB_DATABASE` on the PHP host.
-2. **PHP Host**: Deploy the root PHP project (`app/`, `config/`, `public/`, `storage/`, `composer.json`) to a Linux VPS or container PaaS (such as Railway, Render Docker, or Fly.io) running PHP 8.1+ with `ext-mongodb` enabled and web server document root pointed to `public/`.
-3. **Persistent Upload Storage**: Mount a persistent volume on `storage/uploads/` so files uploaded via `UploadService.php` survive container restarts.
+     Dengan proxy `/api/:path*`, cookie sesi `PHPSESSID` tetap first-party sehingga `SESSION_COOKIE_SAMESITE=Lax` bekerja di semua browser.
+   - **Alternatif Cross-Origin Langsung:** set `<meta name="edutrack-api-base-url" content="https://api.domain-permanen-anda.com/api" />` (atau `window.__EDUTRACK_CONFIG__`), atur `FRONTEND_ORIGIN=https://app-anda.vercel.app` dan `SESSION_COOKIE_SAMESITE=None`, `SESSION_COOKIE_SECURE=true` pada backend PHP HTTPS.

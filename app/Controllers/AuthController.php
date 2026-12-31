@@ -88,19 +88,8 @@ class AuthController
             );
         }
 
-        // Memulai session dengan konfigurasi cookie aman
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'secure' => !empty($_SERVER['HTTPS']) &&
-                            $_SERVER['HTTPS'] !== 'off',
-                'httponly' => true,
-                'samesite' => 'Lax'
-            ]);
-
-            session_start();
-        }
+        require_once dirname(__DIR__, 2) . '/config/session.php';
+        edutrack_start_session();
 
         session_regenerate_id(true);
 

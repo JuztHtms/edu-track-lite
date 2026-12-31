@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__, 2) . '/config/cors.php';
+require_once dirname(__DIR__, 2) . '/config/session.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -16,18 +17,7 @@ try {
         exit;
     }
 
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'secure' => !empty($_SERVER['HTTPS']) &&
-                        $_SERVER['HTTPS'] !== 'off',
-            'httponly' => true,
-            'samesite' => 'Lax'
-        ]);
-
-        session_start();
-    }
+    edutrack_start_session();
 
     if (empty($_SESSION['user_id'])) {
         http_response_code(401);
